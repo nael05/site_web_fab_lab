@@ -254,6 +254,9 @@ export default function ProjetAdmin() {
             <h2 id="titre-client">Élève</h2>
             <p className="petit"><strong>{nomClient(p.client)}</strong></p>
             <p className="petit"><a href={`mailto:${p.client.email}`}>{p.client.email}</a></p>
+            <Link to={`/admin/messagerie?eleve=${p.client.id}`} className="bouton bouton--secondaire">
+              Écrire à l’élève
+            </Link>
           </section>
 
           <section className="carte panneau" aria-labelledby="titre-demande">

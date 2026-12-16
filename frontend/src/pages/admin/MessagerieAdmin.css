@@ -1,0 +1,41 @@
+/* =========================================================
+   Onglet Messagerie (admin) — importé seulement par MessagerieAdmin.jsx
+   Les bulles (.bulle, .chat__fil, .chat__saisie) viennent de global.css,
+   comme dans la messagerie des élèves.
+   ========================================================= */
+
+/* Deux colonnes : liste (320 px) + conversation */
+.messagerie { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; height: min(72vh, 700px); }
+.messagerie__liste, .messagerie__conversation { min-height: 0; height: 100%; }
+.messagerie .chat { height: 100%; } /* la conversation prend toute la hauteur de la grille */
+
+/* ---------- Liste des conversations ---------- */
+.messagerie__liste { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.messagerie__outils { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-bottom: 1px solid var(--bord); }
+.messagerie__outils input { padding: 8px 12px; font-size: 0.9rem; }
+.messagerie__vide { padding: 20px; }
+.conversations { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.conversation { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-bottom: 1px solid var(--bord); color: var(--texte); text-decoration: none; border-left: 3px solid transparent; }
+.conversation:hover { background: var(--fond); }
+.conversation--active { background: var(--primaire-clair); border-left-color: var(--primaire); }
+.conversation__haut, .conversation__bas { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.conversation__nom { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conversation__quand { flex: none; font-size: 0.78rem; color: var(--doux); font-variant-numeric: tabular-nums; }
+.conversation__apercu { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; color: var(--doux); }
+.pastille-repondre { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--attention-clair); color: var(--attention); font-size: 0.72rem; font-weight: 700; }
+
+/* ---------- Conversation ---------- */
+.messagerie__entete { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--bord); background: #fff; }
+.messagerie__entete h2 { margin: 0; font-size: 1.05rem; }
+.messagerie__retour { display: none; } /* seulement sur mobile */
+.messagerie__accueil { display: grid; place-items: center; }
+
+/* ---------- Mobile : une colonne à la fois ---------- */
+@media (max-width: 760px) {
+  .messagerie { grid-template-columns: 1fr; height: auto; }
+  .messagerie__liste { height: auto; max-height: none; }
+  .messagerie__accueil { display: none; }
+  .messagerie--ouverte .messagerie__liste { display: none; } /* conversation ouverte : on cache la liste */
+  .messagerie--ouverte .chat { height: calc(100dvh - 230px); min-height: 380px; }
+  .messagerie__retour { display: inline; }
+}

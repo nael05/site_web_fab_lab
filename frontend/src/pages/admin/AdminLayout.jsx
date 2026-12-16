@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Logo from '../../components/Logo.jsx';
 import '../../styles/admin.css';
+import './AdminLayout.css';
 
 const ONGLETS = [
   // "actif" : l'onglet reste allumé sur ses sous-pages (/admin/suivi/12, /admin/planning)
@@ -35,7 +36,7 @@ export default function AdminLayout() {
   return (
     <>
       <a href="#contenu" className="lien-evitement">Aller au contenu</a>
-      <header className="entete">
+      <header className="entete entete--admin">
         <div className="entete__haut conteneur">
           <NavLink to="/admin/suivi" className="entete__logo" aria-label="Back-office — accueil">
             <Logo sousTitre="Fab Lab · Admin" />

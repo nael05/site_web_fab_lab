@@ -9,13 +9,15 @@ import NouveauProjet from './pages/NouveauProjet.jsx';
 import Avis from './pages/Avis.jsx';
 import Contact from './pages/Contact.jsx';
 import Messagerie from './pages/Messagerie.jsx';
-import AdminLayout, { AVenir } from './pages/admin/AdminLayout.jsx';
+import AdminLayout from './pages/admin/AdminLayout.jsx';
 import Suivi from './pages/admin/Suivi.jsx';
 import ProjetAdmin from './pages/admin/ProjetAdmin.jsx';
 import Planning from './pages/admin/Planning.jsx';
 import Introuvable from './pages/Introuvable.jsx';
 import Stock from './pages/admin/Stock.jsx';
 import Depenses from './pages/admin/Depenses.jsx';
+import PortfolioAdmin from './pages/admin/PortfolioAdmin.jsx';
+import MessagerieAdmin from './pages/admin/MessagerieAdmin.jsx';
 
 // Bloque l'accès si pas connecté ou mauvais rôle
 function Protege({ role, children }) {
@@ -49,10 +51,11 @@ export default function App() {
         <Route path="suivi/:id" element={<ProjetAdmin />} />
         <Route path="planning" element={<Planning />} />
         <Route path="stock" element={<Stock />} />
-        <Route path="portfolio" element={<AVenir titre="Portfolio" />} />
-        <Route path="messagerie" element={<AVenir titre="Messagerie" />} />
+        <Route path="portfolio" element={<PortfolioAdmin />} />
+        <Route path="messagerie" element={<MessagerieAdmin />} />
         <Route path="*" element={<Navigate to="suivi" replace />} />
         <Route path="depenses" element={<Depenses />} />
+        <Route path="messagerie" element={<MessagerieAdmin />} />
       </Route>
 
       <Route path="*" element={<Introuvable />} />

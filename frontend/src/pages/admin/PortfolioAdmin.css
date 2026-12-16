@@ -1,0 +1,56 @@
+/* =========================================================
+   Onglet Portfolio (admin) — importé seulement par PortfolioAdmin.jsx
+   ========================================================= */
+
+/* ---------- Liste ---------- */
+.grille-portfolio-admin { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+
+.carte-portfolio { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+/* Formulaire de création ouvert : la carte s'élargit (440 px max, comme le stock) */
+@media (min-width: 576px) {
+  .carte-portfolio--ouverte { grid-column: span 2; justify-self: start; width: max-content; min-width: calc(50% - 8px); max-width: min(100%, 440px); }
+}
+.carte-portfolio__image { display: block; width: 100%; height: 150px; object-fit: cover; background: var(--fond); }
+.carte-portfolio__image--vide { display: grid; place-items: center; color: var(--doux); font-size: 0.9rem; }
+.carte-portfolio__corps { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 18px; flex: 1; }
+.carte-portfolio__titre { margin: 0; font-size: 1rem; }
+.carte-portfolio__infos { display: flex; align-items: center; gap: 10px; }
+.carte-portfolio__action { align-self: flex-start; margin-top: auto; }
+.carte-portfolio__corps > .carte-portfolio__action { margin-top: 10px; }
+.carte-portfolio__form { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--bord); }
+
+/* ---------- Édition : formulaires à gauche, aperçu à droite ---------- */
+.edition-portfolio { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.edition-portfolio__principal { display: grid; gap: 16px; min-width: 0; }
+.edition-portfolio__apercu { position: sticky; top: 140px; } /* reste visible en faisant défiler */
+.edition-portfolio__apercu h2 { margin: 0 0 8px; font-weight: 600; }
+@media (max-width: 960px) {
+  .edition-portfolio { grid-template-columns: 1fr; }
+  .edition-portfolio__apercu { position: static; max-width: 420px; }
+}
+
+/* Deux classes : global.css (chargé après) remet une bordure transparente sur .bouton */
+.edition-portfolio .bouton--danger { border-color: var(--danger); }
+
+/* ---------- Photos ---------- */
+.photos { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 14px; }
+.photo { display: flex; flex-direction: column; gap: 6px; }
+.photo__vignette { position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--fond); border: 1px solid var(--bord); }
+.photo__vignette img { width: 100%; height: 100%; object-fit: cover; }
+.photo__couverture { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 999px; background: var(--navy); color: #fff; font-size: 0.72rem; font-weight: 600; }
+.photo input { font-size: 0.88rem; padding: 7px 10px; }
+.photo__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.photo__ok { margin: 0; font-size: 0.8rem; color: var(--succes); }
+.photo__erreur { margin: 0; font-size: 0.8rem; color: var(--danger); }
+
+.bouton-icone {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 1px solid var(--bord); border-radius: 8px; background: #fff; color: var(--texte);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.bouton-icone:hover:not(:disabled) { border-color: var(--primaire); color: var(--primaire); }
+.bouton-icone:disabled { opacity: .35; cursor: not-allowed; }
+
+.ajout-photos { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--bord); }
+.ajout-photos label { font-weight: 600; }
+.ajout-photos .aide { margin: 0; }

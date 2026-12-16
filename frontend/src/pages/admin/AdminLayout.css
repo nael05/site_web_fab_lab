@@ -1,0 +1,13 @@
+/* =========================================================
+   Couleurs du back-office — importé seulement par AdminLayout.jsx
+   La partie client n'est pas touchée : la règle ne vise que la barre
+   qui porte la classe "entete--admin" (posée par AdminLayout.jsx).
+   Fond de page et couleur de la barre : ceux de global.css.
+   ========================================================= */
+
+.entete--admin {
+  --admin-liseret: #a330a5; /* ligne violette sous la barre : pour la changer, c'est ici */
+}
+
+/* Deux classes : l'emporte sur ".entete" de global.css (chargé après) */
+.entete.entete--admin { border-bottom: 8px solid var(--admin-liseret); }

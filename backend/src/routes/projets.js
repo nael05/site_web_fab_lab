@@ -19,7 +19,8 @@ router.get('/mes', requireAuth, requireClient, async (req, res) => {
   const { rows: projets } = await query(
     `SELECT p.*, pr.nom AS produit_nom, pr.couleur AS produit_couleur,
             (SELECT max(date_debut) FROM etape e
-              WHERE e.id_projet = p.id_projet AND e.type_etape = 'lancement_impression') AS debut_impression,
+              WHERE e.id_projet = p.id_projet
+                AND e.type_etape IN ('lancement_impression', 'flocage')) AS debut_impression,
             (SELECT COALESCE(json_agg(json_build_object('id_fichier', f.id_fichier, 'nom_original', f.nom_original,
                      'type', f.type, 'taille_octets', f.taille_octets) ORDER BY f.id_fichier), '[]')
                FROM fichier f WHERE f.id_projet = p.id_projet) AS fichiers,

@@ -3,6 +3,7 @@
 // Monté dans routes/admin/index.js -> déjà protégé (connecté + admin)
 //
 //   GET    /api/admin/portfolio                          -> projets terminés + leur publication (ou null)
+//   GET    /api/admin/portfolio/:id                      -> une publication : photos + bilan (pour l'aperçu)
 //   POST   /api/admin/portfolio                          -> créer un brouillon { id_projet, description_publique }
 //   PATCH  /api/admin/portfolio/:id                      -> { description_publique?, est_visible? }
 //   DELETE /api/admin/portfolio/:id                      -> supprimer la publication (et ses photos)
@@ -19,6 +20,7 @@ import fs from 'node:fs/promises';
 import { query } from '../../db.js';
 import { uploadPortfolio, cheminRelatif, cheminAbsolu, supprimerFichiers } from '../../middleware/upload.js';
 import { emitToAll } from '../../realtime.js';
+import { chargerBilans } from '../../services/bilan.js';
 
 const router = Router();
 
@@ -43,7 +45,7 @@ async function effacerDuDisque(chemins) {
 // Une publication + ses photos (triées), ou erreur 404
 async function lirePublication(id) {
   const { rows } = await query(
-    `SELECT pu.*, p.titre, p.categorie,
+    `SELECT pu.*, p.titre, p.categorie, p.cadre,
             COALESCE((SELECT json_agg(json_build_object('id_photo', ph.id_photo, 'chemin', ph.chemin,
                        'legende', ph.legende, 'ordre', ph.ordre) ORDER BY ph.ordre, ph.id_photo)
                         FROM photo ph WHERE ph.id_publication = pu.id_publication), '[]') AS photos
@@ -69,7 +71,10 @@ router.get('/', async (req, res) => {
               'description_publique', pu.description_publique,
               'est_visible', pu.est_visible,
               'date_publication', pu.date_publication,
-              'nb_photos', (SELECT count(*)::int FROM photo ph WHERE ph.id_publication = pu.id_publication)
+              'nb_photos', (SELECT count(*)::int FROM photo ph WHERE ph.id_publication = pu.id_publication),
+              -- 1re photo (ordre le plus petit) = la couverture affichée sur la carte
+              'couverture', (SELECT ph.chemin FROM photo ph WHERE ph.id_publication = pu.id_publication
+                              ORDER BY ph.ordre, ph.id_photo LIMIT 1)
             ) END AS publication
        FROM projet p
        LEFT JOIN bilan b        ON b.id_projet = p.id_projet
@@ -78,6 +83,16 @@ router.get('/', async (req, res) => {
       ORDER BY b.date_cloture DESC NULLS LAST`,
   );
   res.json(rows);
+});
+
+// ---------------------------------------------------------------------
+// GET /api/admin/portfolio/:id -> la fiche à modifier, avec le bilan du projet
+// (même bilan que celui affiché aux élèves : l'admin voit un aperçu fidèle)
+// ---------------------------------------------------------------------
+router.get('/:id', async (req, res) => {
+  const pub = await lirePublication(lireId(req.params.id));
+  const bilans = await chargerBilans([pub.id_projet]);
+  res.json({ ...pub, bilan: bilans[pub.id_projet] || null });
 });
 
 // ---------------------------------------------------------------------
