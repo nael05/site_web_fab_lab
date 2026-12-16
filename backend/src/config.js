@@ -10,6 +10,7 @@ const liste = (v) => (v || '').split(',').map((s) => s.trim().toLowerCase()).fil
 export const config = {
   port: Number(process.env.PORT) || 3000,
   prod: process.env.NODE_ENV === 'production',
+  testOtpEnabled: process.env.ENABLE_TEST_OTP === 'true' && process.env.NODE_ENV !== 'production',
   databaseUrl: process.env.DATABASE_URL || 'postgres://fablab:fablab@localhost:5440/fablab',
   jwtSecret: process.env.JWT_SECRET,
   frontUrl: process.env.FRONT_URL || 'http://localhost:5173',

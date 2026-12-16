@@ -31,6 +31,7 @@ npm run dev
 Ouvrir http://localhost:5173.
 
 - **Codes OTP en dev** : tant que `BREVO_API_KEY` est vide, les mails (et donc les codes) s'affichent dans la console du back.
+- **Compte de test** : avec `ENABLE_TEST_OTP=true` dans `backend/.env`, `test@ynov.com` accepte le code `123456`. Ce mode est désactivé si `NODE_ENV=production` et ne doit jamais être activé en production.
 - **Comptes de démo** : `admin.fablab@ynov.com` (admin), `etudiant.demo@ynov.com` et `camille.martin@ynov.com` (clients).
 - **Voir la BDD** : Adminer sur http://localhost:8080 (Système PostgreSQL, serveur `db`, utilisateur/mot de passe/base : `fablab`).
 - **Port de la BDD : 5440** (pas 5432) pour ne pas entrer en conflit avec un PostgreSQL installé sur Windows. Pour pgAdmin / DBeaver : `localhost:5440`, utilisateur, mot de passe et base `fablab`.

@@ -54,7 +54,8 @@ router.post('/demander-code', async (req, res) => {
   );
   if (recent.rowCount) return res.status(429).json({ erreur: 'Un code vient d’être envoyé, patientez une minute' });
 
-  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  const codeTest = config.testOtpEnabled && email === 'test@ynov.com';
+  const code = codeTest ? '123456' : String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
   await transaction(async (db) => {
     // Un seul code valide à la fois
     await db.query('UPDATE code_otp SET est_utilise = true WHERE id_utilisateur = $1 AND NOT est_utilise', [idUtilisateur]);
@@ -65,8 +66,8 @@ router.post('/demander-code', async (req, res) => {
     );
   });
 
-  await envoyerMail(mailCodeOtp(email, code));
-  res.json({ ok: true });
+  if (!codeTest) await envoyerMail(mailCodeOtp(email, code));
+  res.json({ ok: true, modeTest: codeTest });
 });
 
 router.post('/verifier-code', async (req, res) => {
