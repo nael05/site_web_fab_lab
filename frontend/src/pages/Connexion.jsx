@@ -22,9 +22,11 @@ export default function Connexion() {
     setErreur('');
     setEnvoi(true);
     try {
-      await api('/auth/demander-code', { method: 'POST', body: { email } });
+      const { modeTest } = await api('/auth/demander-code', { method: 'POST', body: { email } });
       setEtape('code');
-      setInfo(`Un code à 6 chiffres a été envoyé à ${email.trim().toLowerCase()}.`);
+      setInfo(modeTest
+        ? 'Mode test actif : utilisez le code 123456.'
+        : `Un code à 6 chiffres a été envoyé à ${email.trim().toLowerCase()}.`);
     } catch (err) {
       setErreur(err.message);
     } finally {
