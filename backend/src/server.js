@@ -10,6 +10,7 @@ import jwt from 'jsonwebtoken';
 import { config } from './config.js';
 import { pool } from './db.js';
 import { initRealtime } from './realtime.js';
+import { initialiserAuthentification } from './services/auth-bootstrap.js';
 
 import authRoutes from './routes/auth.js';
 import produitsRoutes from './routes/produits.js';
@@ -81,4 +82,5 @@ app.use((err, req, res, next) => {
 
 const server = http.createServer(app);
 initRealtime(server);
+await initialiserAuthentification();
 server.listen(config.port, () => console.log(`✅ API Fab Lab sur http://localhost:${config.port}`));

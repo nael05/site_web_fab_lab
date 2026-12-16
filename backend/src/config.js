@@ -16,6 +16,7 @@ export const config = {
   frontUrl: process.env.FRONT_URL || 'http://localhost:5173',
   // Liste blanche : ces mails deviennent admin à la connexion
   adminEmails: liste(process.env.ADMIN_EMAILS),
+  adminInitialPassword: process.env.ADMIN_INITIAL_PASSWORD || '',
   brevo: {
     apiKey: process.env.BREVO_API_KEY || '', // vide = mails affichés dans la console
     senderEmail: process.env.BREVO_SENDER_EMAIL || 'fablab@ynov.com',

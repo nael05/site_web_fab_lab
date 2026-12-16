@@ -18,6 +18,7 @@ CREATE TABLE utilisateur (
   prenom          VARCHAR(80),
   role            VARCHAR(10)  NOT NULL DEFAULT 'client',
   est_verifie     BOOLEAN      NOT NULL DEFAULT false,
+  mot_de_passe_hash VARCHAR(255),
   date_creation   TIMESTAMPTZ  NOT NULL DEFAULT now(),
   CONSTRAINT ck_role       CHECK (role IN ('client', 'admin')),
   CONSTRAINT ck_email_ynov CHECK (email LIKE '%@ynov.com')
