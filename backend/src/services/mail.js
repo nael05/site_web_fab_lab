@@ -7,8 +7,8 @@ const esc = (s = '') =>
 
 const gabarit = (titre, corps) => `
   <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#1a2433">
-    <div style="background:#0b1b2b;color:#fff;padding:16px 24px;border-radius:8px 8px 0 0">
-      <strong>Fab Lab</strong> <span style="color:#23b2a4">Ynov</span>
+    <div style="background:#290188;color:#fff;padding:16px 24px;border-radius:8px 8px 0 0">
+      <strong>Fab Lab</strong> <span style="color:#f3e0a5">Ynov</span>
     </div>
     <div style="border:1px solid #e3e8ee;border-top:0;padding:24px;border-radius:0 0 8px 8px">
       <h2 style="margin-top:0">${esc(titre)}</h2>${corps}

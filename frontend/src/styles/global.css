@@ -1,30 +1,30 @@
 /* =========================================================
    Thème Fab Lab — inspiré des applis Ynov Campus
-   Bleu nuit + turquoise Ynov. Contrastes AA (RGAA).
+   Violet profond, magenta et accents pastel. Contrastes AA (RGAA).
    Couleurs à réutiliser via les variables ci-dessous.
    ========================================================= */
 :root {
-  --navy: #0b1b2b;
-  --navy-2: #13283d;
-  --ynov: #23b2a4;          /* turquoise Ynov : déco uniquement (contraste trop faible pour du texte) */
-  --primaire: #0e7c72;      /* turquoise foncé : boutons / liens (AA sur blanc) */
-  --primaire-fonce: #0a5f57;
-  --primaire-clair: #e6f6f4;
-  --fond: #f4f6f8;
+  --navy: #290188;
+  --navy-2: #3b1492;
+  --ynov: #f3e0a5;
+  --primaire: #a330a5;
+  --primaire-fonce: #762476;
+  --primaire-clair: #f8eff8;
+  --fond: #f7ffea;
   --carte: #ffffff;
-  --texte: #1a2433;
-  --doux: #556172;
-  --bord: #dfe4ea;
+  --texte: #290188;
+  --doux: #57496a;
+  --bord: #e8dca9;
   --danger: #b42318;
   --danger-clair: #fef3f2;
   --succes: #067647;
   --succes-clair: #ecfdf3;
   --attention: #93370d;
   --attention-clair: #fffaeb;
-  --info: #175cd3;
-  --info-clair: #eff8ff;
+  --info: #762476;
+  --info-clair: #f8eff8;
   --rayon: 14px;
-  --ombre: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 16px rgba(16, 24, 40, 0.06);
+  --ombre: 0 1px 2px rgba(41, 1, 136, 0.06), 0 4px 16px rgba(41, 1, 136, 0.08);
   --focus: 0 0 0 3px #fff, 0 0 0 5px var(--primaire);
 }
 
@@ -92,7 +92,7 @@ body.sans-defilement { overflow: hidden; }
 }
 .onglets ul { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .onglet {
-  display: block; padding: 12px 18px; color: #c7d2de; text-decoration: none; font-weight: 500;
+  display: block; padding: 12px 18px; color: var(--fond); text-decoration: none; font-weight: 500;
   border-bottom: 3px solid transparent; white-space: nowrap;
 }
 .onglet:hover { color: #fff; }
@@ -196,11 +196,11 @@ body.sans-defilement { overflow: hidden; }
 
 /* ---------- Badges de statut ---------- */
 .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
-.badge--soumis { background: #eef2f6; color: #364152; }
+.badge--soumis { background: var(--primaire-clair); color: var(--navy); }
 .badge--accepte { background: var(--primaire-clair); color: var(--primaire-fonce); }
 .badge--refuse { background: var(--danger-clair); color: var(--danger); }
-.badge--en_impression { background: #eef4ff; color: #3538cd; }
-.badge--en_finition { background: #f4f3ff; color: #5925dc; }
+.badge--en_impression { background: var(--ynov); color: var(--navy); }
+.badge--en_finition { background: var(--primaire-clair); color: var(--primaire-fonce); }
 .badge--en_preparation { background: var(--attention-clair); color: var(--attention); }
 .badge--pret { background: var(--succes-clair); color: var(--succes); }
 .badge--termine { background: var(--navy); color: #fff; }
@@ -211,7 +211,7 @@ body.sans-defilement { overflow: hidden; }
 label, legend { font-weight: 500; font-size: 0.92rem; }
 input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea {
   font: inherit; color: var(--texte); background: #fff;
-  border: 1px solid #b9c2cd; border-radius: 10px; padding: 10px 12px; width: 100%;
+  border: 1px solid var(--bord); border-radius: 10px; padding: 10px 12px; width: 100%;
 }
 input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--primaire); }
 textarea { resize: vertical; }
@@ -241,7 +241,7 @@ legend { padding: 0; margin-bottom: 8px; }
 
 .depot {
   display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px;
-  border: 2px dashed #b9c2cd; border-radius: 12px; background: var(--fond); cursor: pointer; text-align: center;
+  border: 2px dashed var(--bord); border-radius: 12px; background: var(--fond); cursor: pointer; text-align: center;
 }
 .depot:hover { border-color: var(--primaire); }
 .depot__titre { color: var(--primaire); font-weight: 600; }
@@ -254,8 +254,8 @@ legend { padding: 0; margin-bottom: 8px; }
 /* ---------- Connexion ---------- */
 .connexion { flex: 1; display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
 .connexion__visuel {
-  background: radial-gradient(circle at 20% 20%, rgba(35,178,164,.35), transparent 50%),
-              radial-gradient(circle at 80% 90%, rgba(35,178,164,.2), transparent 45%), var(--navy);
+  background: radial-gradient(circle at 20% 20%, rgba(243,224,165,.22), transparent 50%),
+              radial-gradient(circle at 80% 90%, rgba(163,48,165,.28), transparent 45%), var(--navy);
   color: #fff; padding: 56px; display: flex; flex-direction: column; justify-content: space-between;
 }
 .connexion__accroche { font-size: 1.9rem; font-weight: 600; line-height: 1.3; max-width: 460px; color: #fff; }
@@ -276,7 +276,7 @@ legend { padding: 0; margin-bottom: 8px; }
 .media { position: relative; margin: 0; aspect-ratio: 4 / 3; background: var(--fond); }
 .media img { width: 100%; height: 100%; object-fit: cover; }
 .media--vide { display: grid; place-items: center; color: var(--doux); }
-.media__compteur { position: absolute; right: 12px; bottom: 12px; background: rgba(11,27,43,.85); color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; }
+.media__compteur { position: absolute; right: 12px; bottom: 12px; background: rgba(41,1,136,.9); color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; }
 
 /* ---------- Résumé auto (bilan) ---------- */
 .bilan { margin: 16px 0; padding: 16px; border-radius: 12px; background: var(--primaire-clair); border-left: 4px solid var(--ynov); }
@@ -302,9 +302,9 @@ legend { padding: 0; margin-bottom: 8px; }
 .etape--faite .etape__point { background: var(--ynov); border-color: var(--ynov); color: var(--navy); }
 .etape--courante { color: var(--navy); font-weight: 600; }
 .etape--courante .etape__point { border-color: var(--primaire); background: var(--primaire); color: #fff; box-shadow: 0 0 0 4px var(--primaire-clair); }
-.impression { margin-top: 16px; padding: 16px; border-radius: 12px; background: #f5f8ff; border: 1px solid #dbe5ff; }
+.impression { margin-top: 16px; padding: 16px; border-radius: 12px; background: #fff9e6; border: 1px solid var(--bord); }
 .jauge__entete { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem; }
-.jauge__barre { height: 12px; background: #dbe5ff; border-radius: 999px; overflow: hidden; }
+.jauge__barre { height: 12px; background: var(--ynov); border-radius: 999px; overflow: hidden; }
 .jauge__rempli { height: 100%; background: linear-gradient(90deg, var(--primaire), var(--ynov)); border-radius: 999px; transition: width 1s linear; }
 .rebours { margin: 10px 0 0; font-size: 0.92rem; }
 .rebours [role='timer'] { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--navy); }
@@ -329,12 +329,12 @@ legend { padding: 0; margin-bottom: 8px; }
 .moyenne strong { font-size: 1.5rem; color: var(--navy); }
 .etoiles { display: inline-flex; gap: 2px; }
 .etoile { color: #c9d1db; font-size: 1.1rem; }
-.etoile--pleine { color: #e8a500; }
+.etoile--pleine { color: var(--primaire); }
 .choix-etoiles { display: flex; gap: 4px; flex-wrap: wrap; }
 .choix-etoiles legend { width: 100%; }
 .choix-etoiles .etoile { font-size: 2rem; cursor: pointer; line-height: 1; padding: 2px; border-radius: 6px; }
 .choix-etoiles label:focus-within { box-shadow: var(--focus); }
-.choix-etoiles .etoile--pleine { color: #b97f00; }
+.choix-etoiles .etoile--pleine { color: var(--primaire-fonce); }
 
 /* ---------- Contact ---------- */
 .contact-grille { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
@@ -350,7 +350,7 @@ legend { padding: 0; margin-bottom: 8px; }
 
 /* ---------- Messagerie ---------- */
 .chat { display: flex; flex-direction: column; height: min(70vh, 680px); overflow: hidden; }
-.chat__fil { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 4px; background: #fafbfc; }
+.chat__fil { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 4px; background: var(--fond); }
 .chat__jour { text-align: center; font-size: 0.78rem; color: var(--doux); margin: 12px 0; }
 .bulle { max-width: min(75%, 520px); padding: 10px 14px; border-radius: 16px; margin-bottom: 6px; }
 .bulle--moi { margin-left: auto; background: var(--primaire); color: #fff; border-bottom-right-radius: 4px; }
@@ -366,7 +366,7 @@ legend { padding: 0; margin-bottom: 8px; }
 .chat .alerte { margin: 0 14px 10px; }
 
 /* ---------- Pied ---------- */
-.pied { background: var(--navy); color: #aeb9c6; font-size: 0.85rem; padding: 20px 0; }
+.pied { background: var(--navy); color: var(--ynov); font-size: 0.85rem; padding: 20px 0; }
 .introuvable { text-align: center; padding-top: 80px; }
 
 .etapes__mobile { display: none; }

@@ -20,9 +20,9 @@ import './Stock.css';
 // ---------------------------------------------------------------------
 const CATEGORIES_STOCK = {
   // fond : couleur derrière l'image quand elle ne remplit pas tout son cadre (carte ouverte)
-  filament: { titre: 'Filaments', unite: 'kg', image: illuFilament, fond: '#e6f6f4', seuilBas: 250 },
-  peinture: { titre: 'Peintures', unite: 'ml', image: illuPeinture, fond: '#fffaeb', seuilBas: 100 },
-  tee_shirt: { titre: 'Tee-shirts', unite: 'unite', image: illuTeeShirt, fond: '#eef4ff', seuilBas: 5 },
+  filament: { titre: 'Filaments', unite: 'kg', image: illuFilament, fond: '#f7ffea', seuilBas: 250 },
+  peinture: { titre: 'Peintures', unite: 'ml', image: illuPeinture, fond: '#f3e0a5', seuilBas: 100 },
+  tee_shirt: { titre: 'Tee-shirts', unite: 'unite', image: illuTeeShirt, fond: '#f8eff8', seuilBas: 5 },
 };
 // unite_prix -> unité du stock et libellé du prix
 const UNITE_STOCK = { kg: 'g', ml: 'ml', unite: 'unités' };
