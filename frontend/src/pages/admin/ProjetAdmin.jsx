@@ -1,4 +1,4 @@
-// Fiche d'un projet côté admin : infos, actions de statut, avancement, clôture, historique
+// Fiche d'un projet côté admin : infos, actions de statut, fin prévue, clôture, historique
 //   API : GET  /api/admin/projets/:id
 //         POST /api/admin/projets/:id/statut
 //         PATCH /api/admin/projets/:id/avancement
@@ -9,22 +9,25 @@ import { useSocket } from '../../socket.js';
 import {
   CADRES, CATEGORIES, NIVEAUX_DETAIL, dateFr, duree, heureFr, nomProduit, tailleFichier,
 } from '../../utils/format.js';
-import { ACTIONS_STATUT, TYPES_ETAPE, minutesEntre, nomClient, pourDatetimeLocal } from '../../utils/admin.js';
+import { ACTIONS_STATUT, TYPES_ETAPE, nomClient } from '../../utils/admin.js';
 import StatutBadge from '../../components/StatutBadge.jsx';
 import SuiviProjet from '../../components/SuiviProjet.jsx';
 import BilanResume from '../../components/BilanResume.jsx';
 import FormCloture from './FormCloture.jsx';
+import ChampFinPrevue, { corpsFinPrevue, finPrevueVide } from './ChampFinPrevue.jsx';
 
 // ---------------------------------------------------------------------
 // Boutons « étape suivante ». Les boutons affichés viennent du back
 // (statuts_suivants) : le front ne recode pas la machine à états.
-// Refuser et Lancer l'impression ouvrent d'abord un petit formulaire.
+// Refuser, Lancer l'impression et Commencer la préparation ouvrent d'abord
+// un petit formulaire (motif / fin prévue).
 // ---------------------------------------------------------------------
+const AVEC_FORMULAIRE = ['refuse', 'en_impression', 'en_preparation'];
+
 function ActionsStatut({ projet, onFait }) {
-  const [ouvert, setOuvert] = useState(null); // 'refuse' | 'en_impression' | null
+  const [ouvert, setOuvert] = useState(null); // 'refuse' | 'en_impression' | 'en_preparation' | null
   const [motif, setMotif] = useState('');
-  const [heures, setHeures] = useState('');
-  const [minutes, setMinutes] = useState('');
+  const [fin, setFin] = useState(() => finPrevueVide(projet.categorie));
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState('');
 
@@ -45,12 +48,11 @@ function ActionsStatut({ projet, onFait }) {
     }
   };
 
-  const cliquer = (statut) => (['refuse', 'en_impression'].includes(statut) ? setOuvert(statut) : changer(statut));
+  const cliquer = (statut) => (AVEC_FORMULAIRE.includes(statut) ? setOuvert(statut) : changer(statut));
 
   const lancer = (e) => {
     e.preventDefault();
-    const total = (Number(heures) || 0) * 60 + (Number(minutes) || 0);
-    changer('en_impression', total > 0 ? { duree_min: total } : {});
+    changer(ouvert, corpsFinPrevue(fin)); // fin prévue facultative : {} si rien n'est rempli
   };
 
   const refuser = (e) => {
@@ -70,7 +72,7 @@ function ActionsStatut({ projet, onFait }) {
             type="button"
             className={s === 'refuse' ? 'bouton bouton--danger' : 'bouton bouton--primaire'}
             disabled={envoi}
-            aria-expanded={['refuse', 'en_impression'].includes(s) ? ouvert === s : undefined}
+            aria-expanded={AVEC_FORMULAIRE.includes(s) ? ouvert === s : undefined}
             onClick={() => cliquer(s)}
           >
             {ACTIONS_STATUT[s]}
@@ -92,23 +94,13 @@ function ActionsStatut({ projet, onFait }) {
         </form>
       )}
 
-      {ouvert === 'en_impression' && (
+      {(ouvert === 'en_impression' || ouvert === 'en_preparation') && (
         <form className="sous-form" onSubmit={lancer}>
-          <fieldset>
-            <legend>Durée estimée par le slicer (facultatif)</legend>
-            <div className="duree-champs">
-              <label>
-                <input type="number" min="0" max="200" value={heures} onChange={(e) => setHeures(e.target.value)} /> h
-              </label>
-              <label>
-                <input type="number" min="0" max="59" value={minutes} onChange={(e) => setMinutes(e.target.value)} /> min
-              </label>
-            </div>
-            <p className="aide">Sert au compte à rebours affiché à l’élève.</p>
-          </fieldset>
+          <ChampFinPrevue id="lancement" categorie={projet.categorie} valeur={fin} onChange={setFin} requis={false} />
+          <p className="aide">Sert au compte à rebours et à la jauge affichés à l’élève. Tu pourras la donner plus tard.</p>
           <div className="actions-form">
             <button type="button" className="bouton bouton--secondaire" onClick={() => setOuvert(null)}>Annuler</button>
-            <button type="submit" className="bouton bouton--primaire" disabled={envoi}>Lancer l’impression</button>
+            <button type="submit" className="bouton bouton--primaire" disabled={envoi}>{ACTIONS_STATUT[ouvert]}</button>
           </div>
         </form>
       )}
@@ -117,35 +109,24 @@ function ActionsStatut({ projet, onFait }) {
 }
 
 // ---------------------------------------------------------------------
-// Pendant l'impression : jauge % et heure de fin prévue
+// Pendant l'impression (3D) ou la préparation (tee-shirt) : la fin prévue.
+// Pas de curseur % : la jauge est calculée toute seule entre le lancement
+// et la fin prévue (composant SuiviProjet, au-dessus).
 // ---------------------------------------------------------------------
-// Tant que progression_pct est vide, SuiviProjet calcule le % tout seul
-// (heure de lancement -> heure de fin prévue). Bouger le curseur force une valeur.
-function Avancement({ projet, onFait }) {
-  const [pct, setPct] = useState(projet.progression_pct ?? 0);
-  const [pctTouche, setPctTouche] = useState(false); // on n'envoie le % que si l'admin l'a bougé
-  const [fin, setFin] = useState(projet.fin_impression_prevue ? pourDatetimeLocal(projet.fin_impression_prevue) : '');
+function FinPrevue({ projet, onFait }) {
+  const [fin, setFin] = useState(() => finPrevueVide(projet.categorie));
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState('');
-  const auto = projet.progression_pct == null && !pctTouche;
-
-  // Un autre admin a modifié le projet : on reprend les nouvelles valeurs
-  useEffect(() => {
-    setPct(projet.progression_pct ?? 0);
-    setPctTouche(false);
-    setFin(projet.fin_impression_prevue ? pourDatetimeLocal(projet.fin_impression_prevue) : '');
-  }, [projet.progression_pct, projet.fin_impression_prevue]);
+  const est3d = projet.categorie === 'impression_3d';
 
   const enregistrer = async (e) => {
     e.preventDefault();
     setEnvoi(true);
     setErreur('');
-    // datetime-local n'a pas de fuseau : new Date() le lit en heure locale
-    const body = { fin_impression_prevue: fin ? new Date(fin).toISOString() : null };
-    if (pctTouche) body.progression_pct = Number(pct);
     try {
-      await api(`/admin/projets/${projet.id_projet}/avancement`, { method: 'PATCH', body });
-      onFait('Avancement enregistré ✓');
+      await api(`/admin/projets/${projet.id_projet}/avancement`, { method: 'PATCH', body: corpsFinPrevue(fin) });
+      setFin(finPrevueVide(projet.categorie));
+      onFait('Fin prévue enregistrée ✓');
     } catch (err) {
       setErreur(err.message);
     } finally {
@@ -154,29 +135,19 @@ function Avancement({ projet, onFait }) {
   };
 
   return (
-    <section className="carte panneau" aria-labelledby="titre-avancement">
-      <h2 id="titre-avancement">Avancement de l’impression</h2>
+    <section className="carte panneau" aria-labelledby="titre-fin">
+      <h2 id="titre-fin">{est3d ? 'Fin de l’impression' : 'Fin de la préparation'}</h2>
+      <p className="petit">
+        {projet.fin_impression_prevue
+          ? <>Prévue le <strong>{dateFr(projet.fin_impression_prevue)} à {heureFr(projet.fin_impression_prevue)}</strong>.</>
+          : 'Pas encore de fin prévue : la jauge et le compte à rebours apparaîtront dès qu’elle sera donnée.'}
+      </p>
       {erreur && <p className="alerte alerte--erreur" role="alert">{erreur}</p>}
       <form onSubmit={enregistrer}>
-        <div className="champ">
-          <label htmlFor="pct">
-            Progression : <strong>{auto ? 'calcul automatique' : `${pct} %`}</strong>
-          </label>
-          <input
-            id="pct" type="range" min="0" max="100" step="5" value={pct}
-            onChange={(e) => { setPct(e.target.value); setPctTouche(true); }}
-          />
-          <p className="aide">
-            {auto
-              ? 'Le % avance tout seul jusqu’à l’heure de fin prévue. Bouge le curseur pour le forcer.'
-              : 'Valeur saisie à la main : elle remplace le calcul automatique.'}
-          </p>
-        </div>
-        <div className="champ champ--court">
-          <label htmlFor="fin">Fin prévue</label>
-          <input id="fin" type="datetime-local" value={fin} onChange={(e) => setFin(e.target.value)} />
-        </div>
-        <button type="submit" className="bouton bouton--primaire" disabled={envoi}>Enregistrer</button>
+        <ChampFinPrevue id="fin" categorie={projet.categorie} valeur={fin} onChange={setFin} />
+        <button type="submit" className="bouton bouton--primaire" disabled={envoi}>
+          {projet.fin_impression_prevue ? 'Modifier la fin prévue' : 'Enregistrer'}
+        </button>
       </form>
     </section>
   );
@@ -184,14 +155,16 @@ function Avancement({ projet, onFait }) {
 
 // ---------------------------------------------------------------------
 // Historique = les étapes du projet (même source que le Planning)
+// Durée d'impression : celle saisie par l'admin à la clôture (bilan), pas
+// l'écart entre deux clics, qui serait faussé si « prêt » est cliqué en retard.
 // ---------------------------------------------------------------------
-function Historique({ etapes }) {
+function Historique({ etapes, tempsImpression }) {
   return (
     <section className="carte panneau" aria-labelledby="titre-historique">
       <h2 id="titre-historique">Historique</h2>
       <ol className="historique">
         {etapes.map((e, i) => {
-          const min = minutesEntre(e.date_debut, e.date_fin);
+          const min = e.type_etape === 'lancement_impression' ? tempsImpression : null;
           return (
             <li key={i} className="historique__etape">
               <strong>{TYPES_ETAPE[e.type_etape] ?? e.type_etape}</strong>
@@ -266,14 +239,14 @@ export default function ProjetAdmin() {
           </section>
 
           <ActionsStatut projet={p} onFait={fait} />
-          {p.statut === 'en_impression' && <Avancement projet={p} onFait={fait} />}
+          {['en_impression', 'en_preparation'].includes(p.statut) && <FinPrevue projet={p} onFait={fait} />}
           {p.statuts_suivants.includes('termine') && <FormCloture projet={p} onFait={fait} />}
           {p.bilan && (
             <section className="carte panneau">
               <BilanResume bilan={p.bilan} categorie={p.categorie} cadre={p.cadre} />
             </section>
           )}
-          <Historique etapes={p.etapes} />
+          <Historique etapes={p.etapes} tempsImpression={p.bilan?.temps_impression_min} />
         </div>
 
         <aside className="admin-grille__cote">

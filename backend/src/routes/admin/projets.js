@@ -5,8 +5,8 @@
 //   GET   /api/admin/projets?statut=soumis    -> liste (filtre optionnel)
 //   GET   /api/admin/projets/agenda           -> agenda (étapes), ?du=2026-11-01&au=2026-11-30
 //   GET   /api/admin/projets/:id              -> détail (client, fichiers, étapes, bilan)
-//   POST  /api/admin/projets/:id/statut       -> { statut, motif_refus?, duree_min?, commentaire? }
-//   PATCH /api/admin/projets/:id/avancement   -> { progression_pct?, fin_impression_prevue? }
+//   POST  /api/admin/projets/:id/statut       -> { statut, motif_refus?, fin_prevue? | duree?, commentaire? }
+//   PATCH /api/admin/projets/:id/avancement   -> { fin_prevue } ou { duree } : la fin prévue
 //   POST  /api/admin/projets/:id/cloture      -> « Projet fini » : bilan + consommations
 //
 // Les erreurs sont levées avec un status (400, 404, 409) : le gestionnaire
@@ -36,28 +36,61 @@ function lireId(valeur) {
   return id;
 }
 
-// Durée en minutes, facultative : undefined/null -> null ; 45 -> 45 ; -5 ou "abc" -> erreur 400
-function lireMinutes(valeur, nomChamp) {
+// Durée "hh:mm" -> minutes. Les minutes sont obligatoires, les heures non :
+//   "3:20" -> 200 ; "0:40" ou ":40" -> 40 ; absent -> null
+//   "3:" (minutes manquantes), "1:75" (minutes > 59), "abc" -> erreur 400
+function lireDuree(valeur, nomChamp) {
   if (valeur === undefined || valeur === null || valeur === '') return null;
-  const n = Number(valeur);
-  if (!Number.isInteger(n) || n < 0) throw erreur(400, `${nomChamp} doit être un nombre entier de minutes`);
-  return n;
+  const morceaux = /^(\d{0,3}):(\d{1,2})$/.exec(String(valeur).trim());
+  if (!morceaux) throw erreur(400, `${nomChamp} : format hh:mm attendu (ex. "3:20" ou "0:40")`);
+  const heures = Number(morceaux[1] || 0); // heures vides = 0
+  const minutes = Number(morceaux[2]);
+  if (minutes > 59) throw erreur(400, `${nomChamp} : les minutes vont de 0 à 59`);
+  return heures * 60 + minutes;
+}
+
+// Fin prévue d'une impression (ou de la préparation d'un tee-shirt), au choix :
+//   { "fin_prevue": "2026-11-26T14:30:00+01:00" } -> cette date
+//   { "duree": "3:20" }                           -> début + 3 h 20 (temps donné par le slicer)
+//   rien                                          -> null
+// "debut" = moment où l'impression / la préparation a commencé.
+function lireFinPrevue(body, debut) {
+  const { fin_prevue: date, duree } = body ?? {};
+  const aDate = date !== undefined && date !== null && date !== '';
+  const aDuree = duree !== undefined && duree !== null && duree !== '';
+  if (aDate && aDuree) throw erreur(400, 'Envoie fin_prevue OU duree, pas les deux');
+
+  if (aDuree) return new Date(new Date(debut).getTime() + lireDuree(duree, 'duree') * 60000);
+  if (aDate) {
+    const fin = new Date(date);
+    if (Number.isNaN(fin.getTime())) throw erreur(400, 'fin_prevue : date invalide (ex. 2026-11-26T14:30:00+01:00)');
+    if (fin <= new Date(debut)) throw erreur(400, 'La fin prévue doit être après le début');
+    return fin;
+  }
+  return null;
 }
 
 // Statut -> type d'étape enregistré dans l'agenda (table etape).
-// en_finition / en_preparation n'ont pas d'étape propre : les temps de
-// ponçage, peinture et flocage sont saisis dans le bilan à la clôture.
+// en_finition n'a pas d'étape propre : les temps de ponçage et de peinture
+// sont saisis dans le bilan à la clôture.
 const ETAPE_DU_STATUT = {
   accepte: 'acceptation',
   refuse: 'refus',
   en_impression: 'lancement_impression',
+  en_preparation: 'flocage',
   pret: 'pret',
   termine: 'cloture',
 };
 
-// Début de la dernière impression (sert à la jauge % du composant SuiviProjet)
+// Les statuts "qui durent" : leur étape reste ouverte (date_fin vide) et ils
+// ont une fin prévue -> jauge % + compte à rebours chez l'élève.
+const ETAPES_EN_COURS = { en_impression: 'lancement_impression', en_preparation: 'flocage' };
+
+// Début de l'impression / de la préparation en cours (sert à la jauge % de SuiviProjet)
+// (le nom de colonne "fin_impression_prevue" sert aussi pour les tee-shirts)
 const SQL_DEBUT_IMPRESSION = `(SELECT max(e.date_debut) FROM etape e
-   WHERE e.id_projet = p.id_projet AND e.type_etape = 'lancement_impression') AS debut_impression`;
+   WHERE e.id_projet = p.id_projet
+     AND e.type_etape IN ('lancement_impression', 'flocage')) AS debut_impression`;
 
 // Prévenir le client (écran qui se rafraîchit + mail) et les autres admins
 function prevenir(projet, message = '') {
@@ -124,10 +157,12 @@ router.get('/agenda', async (req, res) => {
   const { rows } = await query(
     `SELECT e.id_etape, e.type_etape, e.date_debut, e.date_fin, e.commentaire,
             p.id_projet, p.titre, p.categorie, p.statut,
-            a.prenom AS admin_prenom
+            a.prenom AS admin_prenom,
+            b.temps_impression_min   -- saisi par l'admin à la clôture (NULL avant)
        FROM etape e
        JOIN projet p           ON p.id_projet = e.id_projet
        LEFT JOIN utilisateur a ON a.id_utilisateur = e.id_admin
+       LEFT JOIN bilan b       ON b.id_projet = p.id_projet
       WHERE e.date_debut >= COALESCE($1::date, current_date - 30)
         AND e.date_debut <  COALESCE($2::date, current_date) + 1
       ORDER BY e.date_debut`,
@@ -177,19 +212,23 @@ router.get('/:id', async (req, res) => {
 // POST /api/admin/projets/:id/statut -> faire avancer le projet
 //   { "statut": "accepte" }
 //   { "statut": "refuse", "motif_refus": "Fichier .stl illisible" }
-//   { "statut": "en_impression", "duree_min": 200 }   (lance le compte à rebours ;
-//      le % reste vide : SuiviProjet le calcule tout seul avec l'heure de fin)
+//   { "statut": "en_impression", "duree": "3:20" }     (fin prévue = maintenant + 3 h 20)
+//   { "statut": "en_preparation", "fin_prevue": "2026-11-27T12:00:00+01:00" }
+//   (fin prévue facultative : on peut la donner plus tard avec PATCH /avancement)
 // Pour "termine", passer par /cloture (il faut le bilan).
 // ---------------------------------------------------------------------
 router.post('/:id/statut', async (req, res) => {
   const id = lireId(req.params.id);
   const { statut, commentaire } = req.body ?? {};
   const motif = String(req.body?.motif_refus ?? '').trim();
-  const dureeMin = lireMinutes(req.body?.duree_min, 'duree_min');
-
   if (!LIBELLES_STATUT[statut]) throw erreur(400, 'Statut inconnu');
   if (statut === 'termine') throw erreur(400, 'Pour terminer un projet, utilise POST /:id/cloture');
   if (statut === 'refuse' && !motif) throw erreur(400, 'motif_refus obligatoire pour un refus');
+
+  // Même heure pour le début de l'étape et le calcul de la fin prévue
+  const maintenant = new Date();
+  const enCours = Boolean(ETAPES_EN_COURS[statut]);
+  const finPrevue = enCours ? lireFinPrevue(req.body, maintenant) : null;
 
   const projet = await transaction(async (db) => {
     const p = await lireProjetVerrouille(db, id);
@@ -201,12 +240,12 @@ router.post('/:id/statut', async (req, res) => {
         + ` (possible : ${possibles.join(', ') || 'aucun'})`);
     }
 
-    // On quitte l'impression : l'étape "lancement_impression" se termine maintenant
-    if (p.statut === 'en_impression') {
+    // On quitte l'impression (ou la préparation) : son étape se termine maintenant
+    if (ETAPES_EN_COURS[p.statut]) {
       await db.query(
-        `UPDATE etape SET date_fin = now()
-          WHERE id_projet = $1 AND type_etape = 'lancement_impression' AND date_fin IS NULL`,
-        [id],
+        `UPDATE etape SET date_fin = $3
+          WHERE id_projet = $1 AND type_etape = $2 AND date_fin IS NULL`,
+        [id, ETAPES_EN_COURS[p.statut], maintenant],
       );
     }
 
@@ -215,24 +254,21 @@ router.post('/:id/statut', async (req, res) => {
       `UPDATE projet SET
           statut = $2::text,
           motif_refus = CASE WHEN $2::text = 'refuse' THEN $3 ELSE motif_refus END,
-          progression_pct = CASE
-              WHEN $2::text = 'en_impression' THEN NULL  -- NULL = % calculé par le front avec l'heure de fin
-              WHEN statut = 'en_impression' THEN 100
-              ELSE progression_pct END,
-          fin_impression_prevue = CASE
-              WHEN $2::text = 'en_impression' AND $4::int IS NOT NULL THEN now() + make_interval(mins => $4::int)
-              ELSE fin_impression_prevue END
+          -- NULL = le % est calculé par le front entre le début et la fin prévue
+          progression_pct = CASE WHEN $5 THEN NULL
+                                 WHEN statut IN ('en_impression', 'en_preparation') THEN 100
+                                 ELSE progression_pct END,
+          fin_impression_prevue = CASE WHEN $5 THEN $4::timestamptz ELSE fin_impression_prevue END
         WHERE id_projet = $1
         RETURNING *`,
-      [id, statut, motif || null, dureeMin],
+      [id, statut, motif || null, finPrevue, enCours],
     );
 
-    // L'impression reste "ouverte" (date_fin vide) ; les autres étapes sont instantanées
-    const enCours = statut === 'en_impression';
+    // Impression / préparation : étape "ouverte" (date_fin vide). Les autres sont instantanées.
     await db.query(
-      `INSERT INTO etape (id_projet, id_admin, type_etape, date_fin, commentaire)
-       VALUES ($1, $2, $3, CASE WHEN $4 THEN NULL ELSE now() END, $5)`,
-      [id, req.user.id_utilisateur, ETAPE_DU_STATUT[statut], enCours, commentaire || motif || null],
+      `INSERT INTO etape (id_projet, id_admin, type_etape, date_debut, date_fin, commentaire)
+       VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN NULL ELSE $4::timestamptz END, $6)`,
+      [id, req.user.id_utilisateur, ETAPE_DU_STATUT[statut], maintenant, enCours, commentaire || motif || null],
     );
 
     return { ...rows[0], email_client: p.email_client };
@@ -243,42 +279,37 @@ router.post('/:id/statut', async (req, res) => {
 });
 
 // ---------------------------------------------------------------------
-// PATCH /api/admin/projets/:id/avancement -> jauge % et compte à rebours
-//   { "progression_pct": 60 }
-//   { "fin_impression_prevue": "2026-11-26T14:30:00+01:00" }
-// Seulement pendant l'impression (statut en_impression).
+// PATCH /api/admin/projets/:id/avancement -> changer la fin prévue
+//   { "duree": "3:20" }                              -> début de l'impression + 3 h 20 (slicer)
+//   { "fin_prevue": "2026-11-26T14:30:00+01:00" }    -> cette date (ex. tee-shirt prêt jeudi midi)
+// Le % n'est JAMAIS saisi : le front le calcule entre le début et la fin prévue.
+// Seulement pendant l'impression (3D) ou la préparation (tee-shirt).
 // ---------------------------------------------------------------------
 router.patch('/:id/avancement', async (req, res) => {
   const id = lireId(req.params.id);
-  const { progression_pct: pct, fin_impression_prevue: fin } = req.body ?? {};
 
-  if (pct === undefined && fin === undefined) {
-    throw erreur(400, 'Envoie progression_pct et/ou fin_impression_prevue');
-  }
-  if (pct !== undefined && !(Number.isInteger(pct) && pct >= 0 && pct <= 100)) {
-    throw erreur(400, 'progression_pct : entier entre 0 et 100');
-  }
-  if (fin !== undefined && fin !== null && Number.isNaN(Date.parse(fin))) {
-    throw erreur(400, 'fin_impression_prevue : date invalide (ex. 2026-11-26T14:30:00+01:00)');
-  }
-
-  // COALESCE($2, colonne) : si la valeur n'est pas envoyée, on garde l'ancienne
-  const { rows } = await query(
-    `UPDATE projet SET
-        progression_pct       = COALESCE($2, progression_pct),
-        fin_impression_prevue = CASE WHEN $3 THEN $4::timestamptz ELSE fin_impression_prevue END
-      WHERE id_projet = $1 AND statut = 'en_impression'
-      RETURNING *`,
-    [id, pct ?? null, fin !== undefined, fin ?? null],
+  // Statut + début de l'étape en cours (impression ou flocage encore ouverte)
+  const { rows: [p] } = await query(
+    `SELECT p.statut,
+            (SELECT max(e.date_debut) FROM etape e
+              WHERE e.id_projet = p.id_projet AND e.type_etape = ANY($2) AND e.date_fin IS NULL) AS debut
+       FROM projet p WHERE p.id_projet = $1`,
+    [id, Object.values(ETAPES_EN_COURS)],
   );
-  if (!rows[0]) {
-    const existe = await query('SELECT 1 FROM projet WHERE id_projet = $1', [id]);
-    throw existe.rowCount
-      ? erreur(409, 'Le projet n\'est pas en impression')
-      : erreur(404, 'Projet introuvable');
-  }
+  if (!p) throw erreur(404, 'Projet introuvable');
+  if (!ETAPES_EN_COURS[p.statut]) throw erreur(409, 'Le projet n\'est ni en impression ni en préparation');
 
-  // Pas de mail pour un simple %, juste le rafraîchissement des écrans
+  // Pas d'étape ouverte (vieux projet de démo) : on compte à partir de maintenant
+  const fin = lireFinPrevue(req.body, p.debut ?? new Date());
+  if (!fin) throw erreur(400, 'Envoie fin_prevue (une date) ou duree (hh:mm)');
+
+  const { rows } = await query(
+    `UPDATE projet SET fin_impression_prevue = $2, progression_pct = NULL
+      WHERE id_projet = $1 RETURNING *`,
+    [id, fin],
+  );
+
+  // Pas de mail, juste le rafraîchissement des écrans (jauge + compte à rebours)
   emitToUser(rows[0].id_auteur, 'projet:maj', { id_projet: id });
   emitToAdmins('projet:maj', { id_projet: id });
   res.json(rows[0]);
@@ -289,18 +320,18 @@ router.patch('/:id/avancement', async (req, res) => {
 // {
 //   "consommations": [ { "id_produit": 2, "quantite": 140 },     // 140 g de PLA
 //                      { "id_produit": 6, "quantite": 15 } ],    // 15 ml de peinture
-//   "temps_impression_min": 200,
-//   "temps_poncage_min": 45,        (absent = pas de ponçage)
-//   "temps_peinture_min": 60        (absent = pas de peinture)
+//   "temps_impression": "3:20",     (hh:mm, converti en minutes par le back)
+//   "temps_poncage": "0:45",        (absent = pas de ponçage)
+//   "temps_peinture": "1:00"        (absent = pas de peinture)
 // }
 // UNE transaction : si une seule étape échoue (stock insuffisant...), rien n'est enregistré.
 // ---------------------------------------------------------------------
 router.post('/:id/cloture', async (req, res) => {
   const id = lireId(req.params.id);
   const body = req.body ?? {};
-  const tempsImpression = lireMinutes(body.temps_impression_min, 'temps_impression_min');
-  const tempsPoncage = lireMinutes(body.temps_poncage_min, 'temps_poncage_min');
-  const tempsPeinture = lireMinutes(body.temps_peinture_min, 'temps_peinture_min');
+  const tempsImpression = lireDuree(body.temps_impression, 'temps_impression');
+  const tempsPoncage = lireDuree(body.temps_poncage, 'temps_poncage');
+  const tempsPeinture = lireDuree(body.temps_peinture, 'temps_peinture');
 
   // Vérifier la liste des consommations avant de toucher à la base
   const consommations = body.consommations;

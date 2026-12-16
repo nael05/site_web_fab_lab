@@ -1,4 +1,4 @@
-// Gabarit admin : bandeau + onglets (Suivi & Planning · Stock & Tarifs · Portfolio · Messagerie)
+// Gabarit admin : bandeau + onglets (Suivi & Planning · Stock & Tarifs · Dépenses · Portfolio · Messagerie)
 // Remplace l'ancienne page AdminAccueil.jsx. Les pages s'affichent dans <Outlet />.
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -10,6 +10,7 @@ const ONGLETS = [
   // "actif" : l'onglet reste allumé sur ses sous-pages (/admin/suivi/12, /admin/planning)
   { to: '/admin/suivi', label: 'Suivi & Planning', actif: ['/admin/suivi', '/admin/planning'] },
   { to: '/admin/stock', label: 'Stock & Tarifs' },
+  { to: '/admin/depenses', label: 'Dépenses' },
   { to: '/admin/portfolio', label: 'Portfolio' },
   { to: '/admin/messagerie', label: 'Messagerie' },
 ];

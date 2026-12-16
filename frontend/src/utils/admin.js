@@ -53,12 +53,6 @@ export function isoLocal(date) {
   return `${d.getFullYear()}-${mm}-${jj}`;
 }
 
-// Pour un <input type="datetime-local"> : "2026-11-25T14:30"
-export const pourDatetimeLocal = (date) => {
-  const d = new Date(date);
-  return `${isoLocal(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
-
 // Nombre de jours entre aujourd'hui et une date "AAAA-MM-JJ" (négatif = dépassée)
 export function joursRestants(dateIso) {
   const auj = new Date(isoLocal(new Date()));
@@ -72,9 +66,5 @@ export function texteEcheance(jours) {
   if (jours === 1) return 'demain';
   return `dans ${jours} j`;
 }
-
-// Durée en minutes entre deux dates (null si une manque)
-export const minutesEntre = (debut, fin) =>
-  debut && fin ? Math.max(0, Math.round((new Date(fin) - new Date(debut)) / 60000)) : null;
 
 export const nomClient = (c) => [c.prenom, c.nom].filter(Boolean).join(' ') || c.email;

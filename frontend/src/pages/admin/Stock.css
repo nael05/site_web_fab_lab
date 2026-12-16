@@ -1,0 +1,66 @@
+/* =========================================================
+   Onglet Stock & Tarifs — importé seulement par Stock.jsx
+   (mêmes variables que global.css)
+   ========================================================= */
+
+.barre-filtres { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0 20px; }
+.barre-filtres .filtres { max-width: 100%; }
+.case-retires, .case-en-vente { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--doux); }
+.case-en-vente { margin: 4px 0 8px; color: var(--texte); }
+
+.a-commander { margin-bottom: 16px; }
+
+.grille-produits { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+
+/* ---------- Carte produit ---------- */
+.produit { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.produit__image { display: block; width: 100%; height: 120px; object-fit: cover; }
+.produit__corps { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 18px; flex: 1; }
+.produit__nom { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
+.produit__prix { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--navy); }
+.produit__prix .texte-doux { font-size: 0.85rem; font-weight: 400; }
+.produit__stock { margin: 0; color: var(--doux); }
+.produit__stock strong { color: var(--texte); font-variant-numeric: tabular-nums; }
+.produit__badges { display: flex; flex-wrap: wrap; gap: 6px; min-height: 4px; }
+.produit__actions { display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: 8px; }
+
+/* Carte ouverte (Entrée / sortie ou Modifier) : elle s'élargit juste assez
+   pour que les champs tiennent (largeur de son contenu, 440 px au maximum),
+   puis reprend sa taille quand le panneau se referme (classe retirée par React).
+   Sous 576 px il n'y a qu'une colonne : la carte fait déjà toute la largeur. */
+@media (min-width: 576px) {
+  .produit--ouvert {
+    grid-column: span 2;     /* au plus 2 colonnes */
+    justify-self: start;     /* ... mais pas forcément toute leur largeur */
+    width: max-content;      /* = la largeur de son contenu (champ + boutons) */
+    min-width: calc(50% - 8px); /* jamais plus petite qu’une colonne (16 px d’écart / 2) */
+    max-width: min(100%, 440px); /* ... ni plus grande que 440 px (ni que 2 colonnes) */
+  }
+}
+/* Image entière (pas rognée) sur toute la largeur, sur sa couleur de fond */
+.produit--ouvert .produit__image { object-fit: contain; }
+
+/* Produit retiré de la vente : grisé */
+.produit--retire .produit__image { filter: grayscale(1); opacity: .6; }
+.produit--retire .produit__nom, .produit--retire .produit__prix { color: var(--doux); }
+
+.pastille { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(11, 27, 43, .25); }
+
+/* ---------- Entrée / sortie de stock ---------- */
+.mouvement { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--bord); }
+.mouvement label { font-weight: 600; font-size: 0.92rem; }
+.mouvement__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* !important : global.css donne width: 100% à tous les champs avec un sélecteur
+   très "fort" (input:not(...):not(...)...) qui gagnerait sinon contre cette classe. */
+.mouvement__qte { width: 180px !important; flex: none; }
+/* Deux classes : global.css (chargé après) remet une bordure transparente sur .bouton */
+.mouvement .mouvement__retirer { border-color: var(--danger); }
+.mouvement .lien { align-self: flex-start; }
+.mouvement__fermer { color: var(--doux); }
+
+/* ---------- Formulaire créer / modifier ---------- */
+.form-produit { margin-top: 8px; }
+.produit .form-produit { padding-top: 12px; border-top: 1px solid var(--bord); }
+.carte.form-produit { margin-bottom: 20px; }
+.form-produit__grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 0 16px; }
+.produit .form-produit__grille { grid-template-columns: 1fr; } /* dans une carte : un champ par ligne */

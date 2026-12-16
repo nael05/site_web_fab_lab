@@ -4,6 +4,10 @@
 -- Repartir de zéro : docker compose down -v && docker compose up -d
 -- =====================================================================
 
+-- Ce fichier est en UTF-8 : on le dit à psql, sinon sous Windows il le lit en
+-- WIN1252 et les accents arrivent cassés en base (« imprimÃ© » au lieu de « imprimé »).
+SET client_encoding = 'UTF8';
+
 BEGIN;
 
 -- 1. UTILISATEUR : comptes @ynov.com (client ou admin)

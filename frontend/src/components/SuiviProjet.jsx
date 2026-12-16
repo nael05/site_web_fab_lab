@@ -1,4 +1,5 @@
-// Suivi d'un projet : étapes + (3D en impression) jauge % et compte à rebours
+// Suivi d'un projet : étapes + jauge % et compte à rebours
+// (3D en impression, ou tee-shirt en préparation)
 import { useEffect, useState } from 'react';
 
 const ETAPES = {
@@ -30,12 +31,13 @@ function useMaintenant(actif) {
   return now;
 }
 
-// % saisi par l'admin (ou Bambu Lab) en priorité, sinon calculé avec l'heure de fin prévue
+// % calculé entre le début (lancement) et la fin prévue.
+// Sans fin prévue : la valeur envoyée par le back s'il y en a une (ex. Bambu Lab plus tard).
 function pourcentage(p, now) {
-  if (p.progression_pct != null) return p.progression_pct;
-  if (!p.debut_impression || !p.fin_impression_prevue) return null;
+  if (!p.debut_impression || !p.fin_impression_prevue) return p.progression_pct ?? null;
   const debut = new Date(p.debut_impression).getTime();
   const fin = new Date(p.fin_impression_prevue).getTime();
+  if (fin <= debut) return 100;
   return Math.min(100, Math.max(0, Math.round(((now - debut) / (fin - debut)) * 100)));
 }
 
@@ -49,7 +51,8 @@ function rebours(ms) {
 }
 
 export default function SuiviProjet({ projet }) {
-  const enImpression = projet.categorie === 'impression_3d' && projet.statut === 'en_impression';
+  const enImpression = (projet.categorie === 'impression_3d' && projet.statut === 'en_impression')
+    || (projet.categorie === 'tee_shirt' && projet.statut === 'en_preparation');
   const now = useMaintenant(enImpression);
 
   if (projet.statut === 'refuse') {
@@ -89,7 +92,9 @@ export default function SuiviProjet({ projet }) {
           {pct != null && (
             <div className="jauge">
               <div className="jauge__entete">
-                <span id={`jauge-${projet.id_projet}`}>Impression en cours</span>
+                <span id={`jauge-${projet.id_projet}`}>
+                  {projet.categorie === 'tee_shirt' ? 'Préparation en cours' : 'Impression en cours'}
+                </span>
                 <strong>{pct} %</strong>
               </div>
               <div

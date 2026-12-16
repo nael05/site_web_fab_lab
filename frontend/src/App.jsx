@@ -14,6 +14,8 @@ import Suivi from './pages/admin/Suivi.jsx';
 import ProjetAdmin from './pages/admin/ProjetAdmin.jsx';
 import Planning from './pages/admin/Planning.jsx';
 import Introuvable from './pages/Introuvable.jsx';
+import Stock from './pages/admin/Stock.jsx';
+import Depenses from './pages/admin/Depenses.jsx';
 
 // Bloque l'accès si pas connecté ou mauvais rôle
 function Protege({ role, children }) {
@@ -46,10 +48,11 @@ export default function App() {
         <Route path="suivi" element={<Suivi />} />
         <Route path="suivi/:id" element={<ProjetAdmin />} />
         <Route path="planning" element={<Planning />} />
-        <Route path="stock" element={<AVenir titre="Stock & Tarifs" />} />
+        <Route path="stock" element={<Stock />} />
         <Route path="portfolio" element={<AVenir titre="Portfolio" />} />
         <Route path="messagerie" element={<AVenir titre="Messagerie" />} />
         <Route path="*" element={<Navigate to="suivi" replace />} />
+        <Route path="depenses" element={<Depenses />} />
       </Route>
 
       <Route path="*" element={<Introuvable />} />

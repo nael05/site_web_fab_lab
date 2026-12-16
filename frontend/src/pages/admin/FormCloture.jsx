@@ -4,8 +4,9 @@
 // La clôture ne se défait pas : on passe par un écran de confirmation.
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
-import { duree, euros, nomProduit, quantite as formatQuantite } from '../../utils/format.js';
-import { minutesEntre, prixLigneCentimes } from '../../utils/admin.js';
+import { euros, nomProduit, quantite as formatQuantite } from '../../utils/format.js';
+import { prixLigneCentimes } from '../../utils/admin.js';
+import ChampDuree, { DUREE_VIDE, versHhmm } from './ChampDuree.jsx';
 
 const CATEGORIES_CONSO = {
   impression_3d: [['filament', 'Filaments'], ['peinture', 'Peintures']],
@@ -16,21 +17,17 @@ const UNITES = { kg: 'g', ml: 'ml', unite: 'unité(s)' };
 let compteur = 0;
 const nouvelleLigne = (idProduit = '', quantite = '') => ({ cle: ++compteur, id_produit: idProduit, quantite });
 
-// Durée de la dernière impression d'après l'historique (pré-remplit le champ)
-function dureeImpression(etapes) {
-  const e = [...etapes].reverse().find((x) => x.type_etape === 'lancement_impression' && x.date_fin);
-  return e ? minutesEntre(e.date_debut, e.date_fin) : null;
-}
-
 export default function FormCloture({ projet, onFait }) {
   const est3d = projet.categorie === 'impression_3d';
   const [stock, setStock] = useState(null);
   const [lignes, setLignes] = useState([nouvelleLigne(projet.id_produit_choisi, est3d ? '' : 1)]);
-  const [tImpression, setTImpression] = useState(dureeImpression(projet.etapes) ?? '');
+  // Pas de pré-remplissage : l'admin saisit le temps réel (celui du slicer ou de
+  // l'imprimante), pas l'écart entre deux clics qui peut être décalé.
+  const [tImpression, setTImpression] = useState(DUREE_VIDE);
   const [poncage, setPoncage] = useState(projet.poncage_demande);
-  const [tPoncage, setTPoncage] = useState('');
+  const [tPoncage, setTPoncage] = useState(DUREE_VIDE);
   const [peinture, setPeinture] = useState(projet.peinture_demandee);
-  const [tPeinture, setTPeinture] = useState('');
+  const [tPeinture, setTPeinture] = useState(DUREE_VIDE);
   const [confirmation, setConfirmation] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState('');
@@ -65,9 +62,9 @@ export default function FormCloture({ projet, onFait }) {
     const body = {
       consommations: lignes.map((l) => ({ id_produit: Number(l.id_produit), quantite: Number(l.quantite) })),
     };
-    if (est3d && tImpression !== '') body.temps_impression_min = Number(tImpression);
-    if (est3d && poncage) body.temps_poncage_min = Number(tPoncage);
-    if (est3d && peinture) body.temps_peinture_min = Number(tPeinture);
+    if (est3d) body.temps_impression = versHhmm(tImpression);
+    if (est3d && poncage) body.temps_poncage = versHhmm(tPoncage);
+    if (est3d && peinture) body.temps_peinture = versHhmm(tPeinture);
     try {
       await api(`/admin/projets/${projet.id_projet}/cloture`, { method: 'POST', body });
       onFait('Projet clôturé : le stock est mis à jour et l’élève a reçu son bilan ✓');
@@ -144,27 +141,20 @@ export default function FormCloture({ projet, onFait }) {
 
           {est3d && (
             <fieldset disabled={confirmation}>
-              <legend>Temps passés (en minutes)</legend>
-              <div className="champ champ--court">
-                <label htmlFor="t-impr">Impression</label>
-                <input id="t-impr" type="number" min="0" value={tImpression} onChange={(e) => setTImpression(e.target.value)} />
-                {tImpression !== '' && <p className="aide">= {duree(Number(tImpression))}</p>}
-              </div>
+              <legend>Temps passés</legend>
+              <p className="aide">Les heures sont facultatives : pour 40 minutes, remplis seulement « min ».</p>
+              <ChampDuree id="t-impr" label="Impression" valeur={tImpression} onChange={setTImpression} />
               <div className="cases">
                 <label><input type="checkbox" checked={poncage} onChange={(e) => setPoncage(e.target.checked)} /> Ponçage fait</label>
                 {poncage && (
-                  <div className="champ champ--court">
-                    <label htmlFor="t-ponc">Temps de ponçage</label>
-                    <input id="t-ponc" type="number" min="0" required value={tPoncage} onChange={(e) => setTPoncage(e.target.value)} />
-                  </div>
+                  <ChampDuree id="t-ponc" label="Temps de ponçage" valeur={tPoncage} onChange={setTPoncage} />
                 )}
                 <label><input type="checkbox" checked={peinture} onChange={(e) => setPeinture(e.target.checked)} /> Peinture faite</label>
                 {peinture && (
-                  <div className="champ champ--court">
-                    <label htmlFor="t-peint">Temps de peinture</label>
-                    <input id="t-peint" type="number" min="0" required value={tPeinture} onChange={(e) => setTPeinture(e.target.value)} />
+                  <>
+                    <ChampDuree id="t-peint" label="Temps de peinture" valeur={tPeinture} onChange={setTPeinture} />
                     <p className="aide">Pense à ajouter la peinture utilisée dans les consommables.</p>
-                  </div>
+                  </>
                 )}
               </div>
             </fieldset>

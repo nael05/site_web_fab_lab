@@ -1,0 +1,37 @@
+/* =========================================================
+   Onglet Dépenses — importé seulement par Depenses.jsx
+   ========================================================= */
+
+.depenses__annee { margin-bottom: 0; min-width: 140px; }
+
+/* Chiffres clés : 4 cases côte à côte, qui passent à la ligne sur petit écran */
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; margin: 0 0 20px; }
+.chiffres__case { padding: 16px 18px; margin: 0; }
+.chiffres__case dt { font-size: 0.85rem; color: var(--doux); }
+.chiffres__case dd { margin: 4px 0 0; font-size: 1.35rem; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+.chiffres__case dd.petit { font-size: 0.85rem; font-weight: 400; }
+/* Deux classes : global.css (chargé après) remet un fond blanc sur .carte */
+.chiffres .chiffres__case--total { background: var(--navy); border-color: var(--navy); }
+.chiffres .chiffres__case--total dt, .chiffres .chiffres__case--total dd { color: #fff; }
+
+.depenses__filtres { margin-bottom: 8px; }
+
+/* Titre de mois : nom à gauche, total à droite */
+.depenses__mois { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 1.05rem; }
+.depenses__total-mois { font-variant-numeric: tabular-nums; }
+
+/* Tableau compact (« lignes synthétiques ») */
+.depenses__cadre { padding: 0; overflow-x: auto; }
+.depenses__table { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 0.9rem; }
+/* table-layout: fixed + <colgroup> : mêmes largeurs de colonnes pour tous les mois,
+   quel que soit le contenu de chaque tableau */
+.depenses__table { table-layout: fixed; }
+.depenses__table td { overflow: hidden; text-overflow: ellipsis; } /* texte trop long -> « … » */
+.depenses__table th { text-align: left; font-size: 0.78rem; font-weight: 600; color: var(--doux); text-transform: uppercase; letter-spacing: .03em; background: var(--fond); }
+.depenses__table th, .depenses__table td { padding: 9px 14px; border-bottom: 1px solid var(--bord); white-space: nowrap; }
+.depenses__table tbody tr:last-child td { border-bottom: 0; }
+.depenses__table tbody tr:hover { background: var(--primaire-clair); }
+.depenses__table .nombre { text-align: right; font-variant-numeric: tabular-nums; }
+.depenses__id { color: var(--doux); font-variant-numeric: tabular-nums; }
+
+.depenses__sous-total { text-align: right; margin-top: 8px; }

@@ -82,3 +82,10 @@
 .journal__ligne { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 6px 0; border-top: 1px solid var(--bord); }
 .journal__ligne:first-child { border-top: 0; }
 .journal__heure { color: var(--doux); font-variant-numeric: tabular-nums; }
+
+/* Durée heures + minutes (formulaire de clôture) */
+.champ-duree { margin: 0 0 16px; padding: 0; border: 0; }
+.champ-duree legend { margin-bottom: 6px; font-weight: 600; font-size: 0.92rem; }
+
+/* Fin prévue (menu Durée / Date) */
+.fin-prevue { margin-top: 12px; }

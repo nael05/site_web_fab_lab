@@ -9,7 +9,7 @@ import { api } from '../../api.js';
 import { useSocket } from '../../socket.js';
 import { duree, heureFr } from '../../utils/format.js';
 import {
-  STATUTS_FINIS, TYPES_ETAPE, isoLocal, joursRestants, minutesEntre, nomClient, texteEcheance,
+  STATUTS_FINIS, TYPES_ETAPE, isoLocal, joursRestants, nomClient, texteEcheance,
 } from '../../utils/admin.js';
 import { SousNavSuivi } from './AdminLayout.jsx';
 
@@ -31,7 +31,8 @@ function echeances(projets) {
   const liste = [];
   for (const p of projets) {
     if (STATUTS_FINIS.includes(p.statut)) continue;
-    if (p.statut === 'en_impression' && p.fin_impression_prevue) {
+    // Impression (3D) ou préparation (tee-shirt) en cours avec une fin prévue
+    if (['en_impression', 'en_preparation'].includes(p.statut) && p.fin_impression_prevue) {
       liste.push({ cle: `i${p.id_projet}`, date: new Date(p.fin_impression_prevue), type: 'impression', p });
     }
     if (p.date_limite) {
@@ -59,7 +60,9 @@ function AVenir({ projets }) {
                 {type === 'impression' && <> · {heureFr(date)}</>}
               </span>
               <span className="echeances__texte">
-                <strong>{type === 'impression' ? 'Fin d’impression' : 'Date limite'}</strong>
+                <strong>
+                  {type === 'limite' ? 'Date limite' : p.categorie === 'tee_shirt' ? 'Fin de préparation' : 'Fin d’impression'}
+                </strong>
                 {' — '}
                 <Link to={`/admin/suivi/${p.id_projet}`}>{p.titre}</Link>
                 <span className="texte-doux"> ({nomClient(p.client)})</span>
@@ -130,7 +133,8 @@ function Journal() {
                 <h3 className="journal__titre">{jourLong(j)}</h3>
                 <ul className="journal__lignes">
                   {liste.map((e) => {
-                    const min = minutesEntre(e.date_debut, e.date_fin);
+                    // Temps d'impression saisi par l'admin à la clôture (vide avant)
+                    const min = e.type_etape === 'lancement_impression' ? e.temps_impression_min : null;
                     return (
                       <li key={e.id_etape} className="journal__ligne">
                         <span className="journal__heure">{heureFr(e.date_debut)}</span>

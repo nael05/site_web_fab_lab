@@ -28,6 +28,7 @@ import projetsAdmin from './projets.js';
 import stockAdmin from './stock.js';
 import chatAdmin from './chat.js';
 import portfolioAdmin from './portfolio.js';
+import depensesAdmin from './depenses.js';
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -39,5 +40,6 @@ router.use('/projets', projetsAdmin);
 router.use('/stock', stockAdmin);
 router.use('/chat', chatAdmin);
 router.use('/portfolio', portfolioAdmin);
+router.use('/depenses', depensesAdmin);
 
 export default router;
